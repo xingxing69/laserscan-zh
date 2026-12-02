@@ -12,25 +12,15 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      # 拉取原项目完整源码，再用汉化文件覆盖
-      - name: Merge upstream source with Chinese UI
+      - name: Fetch upstream and apply Chinese overlay
         run: |
           set -e
-          mkdir -p /tmp/zh-overlay
-          for f in \
-            App.tsx app.json \
-            src/LibraryScreen.tsx src/ProbeScreen.tsx src/ScanScreen.tsx src/laser.ts \
-            modules/laser-core/android/src/main/java/dev/vakharwalad23/lasercore/LaserProfile.kt \
-            modules/laser-core/android/src/main/java/dev/vakharwalad23/lasercore/ProbeModule.kt; do
-            mkdir -p "/tmp/zh-overlay/$(dirname "$f")"
-            cp "$f" "/tmp/zh-overlay/$f"
-          done
           git clone --depth 1 https://github.com/vakharwalad23/pixel-laserscan.git /tmp/upstream
           cd /tmp/upstream
           tar --exclude=.git -cf - . | tar -xf - -C "$GITHUB_WORKSPACE"
           cd "$GITHUB_WORKSPACE"
-          cp -a /tmp/zh-overlay/. "$GITHUB_WORKSPACE"/
-          test -f package.json || { echo "错误：找不到 package.json"; exit 1; }
+          unzip -o "$GITHUB_WORKSPACE/hanhua-overlay.zip" -d "$GITHUB_WORKSPACE"
+          test -f package.json || { echo "找不到 package.json"; exit 1; }
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -46,30 +36,27 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install required SDK components
+      - name: Install SDK components
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
 
-      - name: Install npm dependencies
+      - name: Install dependencies
         run: npm install --no-audit --no-fund
 
       - name: Generate Android project
         run: npx expo prebuild -p android --no-install
 
-      - name: Make Gradle wrapper executable
-        run: chmod +x android/gradlew
-
       - name: Build release APK
-        run: cd android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
-
-      - name: Locate and rename APK
-        run: |
-          APK=$(find android/app/build/outputs/apk -name '*.apk' -print -quit)
-          echo "APK 路径: $APK"
-          cp "$APK" laserscan-zh.apk
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
 
       - name: Upload APK
+        run: |
+          APK=$(find android/app/build/outputs/apk -name '*.apk' -print -quit)
+          cp "$APK" laserscan-zh.apk
+        shell: bash
+
+      - name: Publish artifact
         uses: actions/upload-artifact@v4
         with:
           name: laserscan-zh-apk
