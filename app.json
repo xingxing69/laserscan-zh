@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "LaserScan",
+    "slug": "laserscan",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "backgroundColor": "#0B0D10",
+    "android": {
+      "package": "dev.vakharwalad23.laserscan",
+      "versionCode": 1,
+      "permissions": ["android.permission.CAMERA"],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#0B0D10"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#13202B"
+        }
+      ]
+    ]
+  }
+}
